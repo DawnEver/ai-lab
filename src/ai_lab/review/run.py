@@ -55,11 +55,15 @@ def _plan(method: Method, mode: Mapping, rng: random.Random, lens: str) -> list[
     return chosen
 
 
-def _schema(method: Method) -> dict:
-    """A reviewer's answer: its findings, and -- when the caller declared any -- a verdict on every requirement."""
+def _schema(method: Method, *, judged: bool) -> dict:
+    """A reviewer's answer: its findings and, when its prompt showed the requirements (*judged*), one verdict each.
+
+    *judged* is :func:`~ai_lab.review.rules.prompt_parts`' ``judges_requirements``: a reviewer is never required to
+    judge requirements it was not shown.
+    """
     item = {k: v for k, v in method.finding_schema.items() if k not in {'$schema', 'title'}}
     properties: dict = {'findings': {'type': 'array', 'items': item}}
-    if not method.requirements:
+    if not judged:
         return {'type': 'object', 'required': ['findings'], 'properties': properties}
     verdict = {
         'type': 'object',
@@ -143,7 +147,6 @@ def run(
     mode = method.spec['run_modes']['headless']
     providers = list(providers or configured_providers({}, 'headless', defaults) or mode['providers'])
     manifest = {**brief, 'range': range_, 'excludedSummary': '', 'turns': turns}
-    schema = _schema(method)
     keys = _plan(method, mode, rng, lens)
     reviewers, results, waiting = [], [], False
     for i, key in enumerate(keys):
@@ -162,7 +165,8 @@ def run(
             continue
         request = {
             'verb': 'respond', 'provider': provider, 'model': mode['models'].get(provider, model),
-            'task': REVIEW_TASK, 'instructions': _INSTRUCTIONS, 'schema': schema, 'tag': key,
+            'task': REVIEW_TASK, 'instructions': _INSTRUCTIONS, 'tag': key,
+            'schema': _schema(method, judged=rendered['judges_requirements']),
         }  # fmt: skip
         try:
             results.append(_result(key, explored(call, request, rendered['parts'], explore, turns)))

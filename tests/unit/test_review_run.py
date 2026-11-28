@@ -10,7 +10,7 @@ import re
 import pytest
 
 from ai_lab.review.method import load_method
-from ai_lab.review.rules import merge
+from ai_lab.review.rules import merge, prompt_parts
 from ai_lab.review.run import _schema, run
 from tests.review_principles import PRINCIPLES
 
@@ -278,7 +278,7 @@ def test_every_reviewer_is_asked_for_a_verdict_on_every_declared_requirement(met
     doc = _run(held, call)
     assert _errors(held.output_schema, doc) == []
     assert [row['id'] for row in doc['requirements']] == [row['id'] for row in held.requirements]
-    assert _schema(held)['required'] == ['findings', 'requirements']
+    assert _schema(held, judged=True)['required'] == ['findings', 'requirements']
     assert doc['requirements'][-1]['verdict'] == 'met'
     for request in call.requests:
         assert 'requirements' in request['schema']['properties']  # asked every turn, required on the last
@@ -297,7 +297,28 @@ def test_a_method_holding_no_requirement_asks_for_none_and_lists_none(method):
     call = FakeCall({'anthropic': _ok([])})
     doc = _run(method, call)
     assert 'requirements' not in doc
-    assert _schema(method)['required'] == ['findings']
+    assert _schema(method, judged=False)['required'] == ['findings']
     for request in call.requests:
         assert 'requirements' not in request['schema']['properties']
         assert 'Requirements:' not in request['context'][0]['text']
+
+
+@pytest.mark.parametrize(
+    ('key', 'shown'), [('diff', True), ('security', True), ('architecture', False), ('docs', False)]
+)
+def test_a_reviewer_is_asked_to_judge_the_requirements_exactly_when_its_prompt_shows_them(
+    method_dir, method, key, shown
+):
+    """An explore reviewer reads no diff and its template carries no requirements partial: it judges none of them.
+
+    The schema asks for verdicts only from a reviewer whose rendered prompt lists the requirements; the merge then
+    reads verdicts from those alone. PLANTED CONTROL: with no requirement declared, no reviewer is asked (``{}``).
+    """
+    held = _held(method_dir)
+    rendered = prompt_parts(held, held.profile(key), {'mode': 'small', 'range': 'a..b', 'diff': '+x', 'manifest': 'm'})
+    assert rendered['judges_requirements'] is shown
+    assert ('Requirements:' in '\n'.join(rendered['parts'])) is shown
+    required = _schema(held, judged=rendered['judges_requirements'])['required']
+    assert ('requirements' in required) is shown
+    bare = prompt_parts(method, method.profile(key), {'mode': 'small', 'range': 'a..b', 'diff': '+x', 'manifest': 'm'})
+    assert bare['judges_requirements'] is False

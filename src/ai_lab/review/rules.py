@@ -99,12 +99,15 @@ def render_prompt(method: Method, profile: Mapping, manifest: Mapping) -> dict:
 
 
 def prompt_parts(method: Method, profile: Mapping, manifest: Mapping) -> dict:
-    """``{"call_mode", "parts"}`` for *profile* on *manifest*, or the context's declared ``{"status"}``.
+    """``{"call_mode", "parts", "judges_requirements"}`` for *profile* on *manifest*, or the context's ``{"status"}``.
 
     ``parts`` is the prompt (:func:`render_prompt`) cut at the template's ``{{cache_break}}``: the part before it is
     the STABLE PREFIX every reviewer of one change shares (rules, principles, contract, map, diff), so a wire caches
     it once and every other profile, turn and slice reads it back; the part after it is the profile's own (framing,
-    scope). A template with no break is one part.
+    scope). A template with no break is one part. ``judges_requirements`` is whether the prompt SHOWS the caller's
+    requirements (some are declared and the template carries the ``requirements`` partial): the reviewer is asked
+    for a verdict on each exactly then (:func:`ai_lab.review.run._schema`) -- an explore template, which reads no
+    diff, carries none.
     """
     entry = _context_entry(method, profile, manifest)
     if 'template' not in entry:
@@ -132,9 +135,11 @@ def prompt_parts(method: Method, profile: Mapping, manifest: Mapping) -> dict:
         variables[name] = render(method, method.text(path), variables)
     if not method.requirements:  # the caller declared none: the requirements partial says nothing
         variables['requirements'] = ''
-    whole = render(method, method.text(entry['template']), variables)
+    template = method.text(entry['template'])
+    whole = render(method, template, variables)
     parts = [part for part in (_tidy(method.spec['template'], piece) for piece in whole.split(_BREAK)) if part]
-    return {'call_mode': entry['call_mode'], 'parts': parts}
+    shows = bool(method.requirements) and '{{requirements}}' in template
+    return {'call_mode': entry['call_mode'], 'parts': parts, 'judges_requirements': shows}
 
 
 def _requirement_line(row: Mapping) -> str:

@@ -195,6 +195,64 @@ def test_planted_a_profile_whose_framing_overflows_the_budget_is_convicted(metho
     assert any(v > PROMPT_BUDGET_CHARS for v in _fixed_prompts(method, [planted]).values())
 
 
+# THE REQUIREMENTS IN THE BUDGET (D226). The caller's documents are the caller's text: their size is bounded where
+# they are declared (dev-lab's ``max_architecture``, 120 kB by default) and they sit in the cached stable prefix, so
+# ai-lab cannot shrink them and the ceiling above stays on the METHOD's own text. What ai-lab adds AROUND them -- the
+# partial's instructions, one line per requirement, each document's header and fence -- is its own text and has a
+# ceiling of its own, measured on a realistic payload: every principle, and five documents sized as the first
+# repository declaring them (76,651 bytes, 2026-11-28).
+REALISTIC_DOCUMENTS = {
+    'AGENTS.md': 9182, 'docs-src/architecture.md': 12939, 'layout.toml': 26485, 'dependencies.toml': 27489,
+    'freeze.toml': 556,
+}  # fmt: skip
+#: Characters the requirements partial adds to a reviewer prompt beyond the documents themselves, for the payload
+#: above (2017 measured 2026-11-28). It may only go down.
+REQUIREMENTS_OVERHEAD_CHARS = 2100
+
+
+def _documents(sizes):
+    """One document per path, each of its own letter: no document's text is found inside another's."""
+    return [
+        {'id': f'arch:{path}', 'path': path, 'blob': 'b' * 40, 'text': 'klmnopqrstuvwxyz'[at] * size}
+        for at, (path, size) in enumerate(sizes.items())
+    ]
+
+
+def _overheads(method_dir, documents):
+    """Per reviewer prompt: characters added by the requirements beyond the documents, or ``None`` when none shown."""
+    registry = tuple(rule.id for rule in RULES)
+    bare = load_method(method_dir, principles=PRINCIPLES, requirements={}, registry=registry)
+    held = load_method(method_dir, principles=PRINCIPLES, registry=registry,
+                       requirements={'principles': True, 'architecture': documents})  # fmt: skip
+    texts = sum(len(row['text']) for row in documents)
+    out = {}
+    for profile in bare.profiles:
+        for mode in bare.spec['contexts'][profile['context']]:
+            without = render_prompt(bare, profile, {**EMPTY, 'mode': mode})
+            if 'prompt' not in without:
+                continue
+            with_ = render_prompt(held, held.profile(profile['key']), {**EMPTY, 'mode': mode})['prompt']
+            shown = all(with_.count(row['text']) == 1 for row in documents)
+            out[f'{profile["key"]}/{mode}'] = len(with_) - len(without['prompt']) - texts if shown else None
+            assert shown or with_ == without['prompt'], 'a prompt that shows no requirement adds nothing'
+    return out
+
+
+def test_the_requirements_add_their_documents_and_a_bounded_overhead_and_the_bound_is_tight(method_dir):
+    overheads = _overheads(method_dir, _documents(REALISTIC_DOCUMENTS))
+    shown = {key: value for key, value in overheads.items() if value is not None}
+    assert len(shown) >= 3, 'a scan that renders nothing passes anything'
+    assert set(overheads) - set(shown), 'the explore prompts show no requirement (test_review_run pins why)'
+    assert {k: v for k, v in shown.items() if v > REQUIREMENTS_OVERHEAD_CHARS} == {}
+    largest = max(shown.values())
+    assert REQUIREMENTS_OVERHEAD_CHARS - largest <= MARGIN_CHARS, f'largest is {largest}; lower the ceiling'
+
+
+def test_planted_a_requirement_whose_header_overflows_the_overhead_is_convicted(method_dir):
+    planted = _documents({'a' * REQUIREMENTS_OVERHEAD_CHARS: 10})
+    assert any(v > REQUIREMENTS_OVERHEAD_CHARS for v in _overheads(method_dir, planted).values() if v is not None)
+
+
 def test_report_path_is_regenerable_output_under_the_dated_logs_tree():
     assert report_path('2026-10-20') == 'output/logs/26/10/20/sharp-review/sharp-review.md'
 

@@ -58,7 +58,7 @@ from lab_commons.paths import config_root
 from ai_lab.client import APP, Provider, catalogue
 from ai_lab.errors import Unsupported
 
-__all__ = ['argv', 'ensure', 'models_of', 'preset', 'release', 'serve_file', 'specs', 'watch']
+__all__ = ['argv', 'contention', 'ensure', 'models_of', 'preset', 'release', 'serve_file', 'specs', 'watch']
 
 #: The status ``/health`` answers once the model is loaded.
 HEALTHY = 200
@@ -127,6 +127,41 @@ def argv(row: Provider, spec: Mapping, *, preset_file: Path | None = None) -> li
 def _get_json(url: str) -> dict:
     with urllib.request.urlopen(url, timeout=10) as response:  # noqa: S310 -- catalogue url
         return json.loads(response.read())
+
+
+def _loaded(url: str) -> str | None:
+    """The model the router has loaded now, or ``None``."""
+    try:
+        rows = _get_json(f'{url.rstrip("/")}/models').get('data', [])
+    except OSError:
+        return None
+    return next((m.get('id') for m in rows if (m.get('status') or {}).get('value') == 'loaded'), None)
+
+
+def contention(
+    row: Provider,
+    model: str,
+    *,
+    holder: int | None,
+    loaded: Callable[[str], str | None] = _loaded,
+    alive: Callable[[int], bool] | None = None,
+    state: Path | None = None,
+) -> str | None:
+    """A notice when loading *model* swaps out the model another LIVE session is using, else ``None``.
+
+    One model fits at a time: the two sessions would swap it back and forth, ~20 s each time.
+    """
+    current = loaded(row.url)
+    if current is None or current == model:
+        return None
+    is_alive = alive or _alive  # defined below
+    others = [pid for pid in _holders(_state(row, state)[1]) if pid != holder and is_alive(pid)]
+    if not others:
+        return None
+    return (
+        f'note: another session is using {current} on this server; loading {model} swaps it out, and each '
+        f'switch between the two costs about 20 s. Use the same model (-l {current}) to share the server.'
+    )
 
 
 def _load(url: str, model: str, *, timeout: float = TIMEOUT) -> None:
@@ -385,6 +420,10 @@ def _spec_verb(parsed: argparse.Namespace, row: Provider, spec: Mapping) -> str:
         if parsed.json:
             return json.dumps({'models': names, 'default': default}) + '\n'
         return ''.join(f'{"*" if name == default else " "} {name}\n' for name in names)
+    if parsed.model is not None and _probe(row.url):
+        note = contention(row, parsed.model, holder=parsed.holder)
+        if note:
+            sys.stderr.write(f'{note}\n')
     return f'{parsed.provider}: {ensure(row, spec, holder=parsed.holder, model=parsed.model)}\n'
 
 

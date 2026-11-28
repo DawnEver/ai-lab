@@ -8,7 +8,7 @@ import pytest
 
 from ai_lab.client import Provider
 from ai_lab.errors import Unsupported
-from ai_lab.serve import argv, ensure, models_of, preset, release, specs, watch
+from ai_lab.serve import argv, contention, ensure, models_of, preset, release, specs, watch
 
 ROW = Provider(name='llamacpp', wire='openai_chat', url='http://127.0.0.1:8080', auth='local', openai_path='/v1')
 
@@ -176,3 +176,32 @@ def test_ensure_loads_the_chosen_model_and_refuses_an_unknown_one(tmp_path):
     assert loaded == ['qwen3-coder-30b-a3b']
     with pytest.raises(Unsupported, match=r'qwen3.8-27b'):
         ensure(ROW, ROUTER, probe=lambda _: True, state=tmp_path, model='nope', load=lambda u, m: None)
+
+
+def test_a_switch_away_from_a_model_another_live_session_uses_is_announced(tmp_path):
+    holders = tmp_path / 'serve-llamacpp.holders'
+    holders.write_text('[100, 200]', encoding='utf-8')
+    note = contention(
+        ROW, 'qwen3-coder-30b-a3b', holder=200, loaded=lambda _: 'qwen3.8-27b', alive=lambda _: True, state=tmp_path
+    )
+    assert 'qwen3.8-27b' in note
+    assert 'another session' in note
+    assert (
+        contention(ROW, 'qwen3.8-27b', holder=200, loaded=lambda _: 'qwen3.8-27b', alive=lambda _: True, state=tmp_path)
+        is None
+    )
+    assert (
+        contention(
+            ROW,
+            'qwen3-coder-30b-a3b',
+            holder=200,
+            loaded=lambda _: 'qwen3.8-27b',
+            alive={200}.__contains__,
+            state=tmp_path,
+        )
+        is None
+    ), 'the other holder is gone'
+    assert (
+        contention(ROW, 'qwen3-coder-30b-a3b', holder=200, loaded=lambda _: None, alive=lambda _: True, state=tmp_path)
+        is None
+    ), 'nothing loaded'

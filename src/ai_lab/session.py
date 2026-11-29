@@ -15,14 +15,13 @@ commit-msg by dev-lab. The id is, in order:
 
 from __future__ import annotations
 
-import shutil
 import subprocess
 import sys
 import uuid
 from collections.abc import Callable, Mapping, Sequence
 from typing import Final
 
-from ai_lab import hostenv
+from ai_lab import agents, hostenv
 
 #: ``main`` is reached through the console script, not imported, so it is not declared here.
 __all__ = ['AGENTS', 'ENV', 'launch', 'session_id']
@@ -85,9 +84,10 @@ def launch(agent: str, args: Sequence[str], env: Mapping[str, str]) -> tuple[dic
 
 def _run(argv: Sequence[str], env: Mapping[str, str]) -> int:
     """Run *argv* with *env*, the console attached; its exit code (a subprocess: ``exec`` is not portable)."""
-    found = shutil.which(argv[0])
-    if found is None:
-        sys.stderr.write(f'ai_lab.session: {argv[0]!r} is not installed on this host\n')
+    try:
+        found = agents.locate(argv[0], env=env)
+    except agents.AgentNotFound as error:
+        sys.stderr.write(f'ai_lab.session: {error}\n')
         return 127
     return subprocess.run([found, *argv[1:]], env=dict(env), check=False).returncode
 

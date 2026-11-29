@@ -241,6 +241,9 @@ reports each level's spent against allotted.
 - `python -m ai_lab.providers [--json]` -- the resolved catalogue (see above).
 - `python -m ai_lab.call [--ledger PATH]` -- one call as JSON on stdin/stdout (see above).
 - `python -m ai_lab.prices CLIENT [...]` -- each catalog's quote, the consensus, agreement.
+- `python -m ai_lab.usage read [--json]` -- every harness's quota (Claude, Codex, Antigravity) and every API
+  balance as one record per account; `record <source>` ingests a statusLine payload from stdin, `probe agy`
+  runs agy's zero-token quota probe. The record shape is in `ai_lab/usage/__main__.py`.
 - `python -m ai_lab.report LEDGER [...]` -- calls, latency, tokens and cost per `provider:model[@effort]`.
 - `python -m ai_lab.evaluate DATASET --decider SPEC [...]` -- every decider on the same labeled
   requests (`{"request": ..., "labels": {...}}` per line): AUC, precision, recall, latency, tokens,

@@ -11,12 +11,13 @@ import json
 import os
 import re
 import subprocess
-import sys
 from collections.abc import Callable, Mapping
 from pathlib import Path
 from typing import Final
 
-__all__ = ['AGY_DIR', 'agy_email', 'claude_account', 'locate_agy', 'probe_agy']
+from ai_lab import hostenv
+
+__all__ = ['AGY_DIR', 'agy_email', 'claude_account', 'probe_agy']
 
 #: agy's own state dir (cli.log, log/, brain/).
 AGY_DIR: Final = Path.home() / '.gemini' / 'antigravity-cli'
@@ -63,28 +64,14 @@ def agy_email(agy_dir: Path = AGY_DIR) -> str | None:
     return next((e for log in logs if (e := _tail_email(log))), None)
 
 
-def locate_agy(*, env: Mapping[str, str] | None = None, platform: str = sys.platform,
-               home: Path | None = None, exists: Callable[[Path], bool] = Path.is_file) -> Path | None:  # fmt: skip
-    """The agy binary: on PATH, else where its installer puts it (``%LOCALAPPDATA%/agy/bin``, ``~/.local/bin``)."""
-    env = os.environ if env is None else env
-    home = Path.home() if home is None else home
-    names = ['agy.exe', 'agy.cmd'] if platform == 'win32' else ['agy']
-    dirs = [Path(d) for d in (env.get('PATH') or env.get('Path') or '').split(os.pathsep) if d]
-    if platform == 'win32':
-        dirs += [Path(env['LOCALAPPDATA']) / 'agy' / 'bin'] if env.get('LOCALAPPDATA') else []
-    else:
-        dirs.append(home / '.local' / 'bin')
-    return next((d / n for d in dirs for n in names if exists(d / n)), None)
-
-
 def probe_agy(agy: Path, *, run: Callable = subprocess.run) -> dict:
     """Run agy's quota probe: its JSON, or ``{'error': {cause, door}}`` naming why it failed."""
     cmd = [str(agy), '-p', '/quota', '--output-format', 'json']
     if agy.suffix.lower() == '.cmd':
         cmd = ['cmd.exe', '/d', '/s', '/c', subprocess.list2cmdline(cmd)]
     try:
-        done = run(cmd, capture_output=True, text=True, timeout=_PROBE_TIMEOUT_S, check=False,
-                   env={**os.environ, 'CC_CONFIG_AGY_SMOKE': '1', 'CC_CONFIG_AGY_QUOTA_POLL': '1'})  # fmt: skip
+        env = {**hostenv.environment(), 'CC_CONFIG_AGY_SMOKE': '1', 'CC_CONFIG_AGY_QUOTA_POLL': '1'}
+        done = run(cmd, capture_output=True, text=True, timeout=_PROBE_TIMEOUT_S, check=False, env=env)
     except (OSError, subprocess.TimeoutExpired) as error:
         return {'error': {'cause': f'agy /quota failed: {str(error).splitlines()[0][:160]}',
                           'door': f'run `{agy} -p /quota` by hand to see why'}}  # fmt: skip

@@ -14,7 +14,7 @@ from ai_lab.errors import ProviderError
 from ai_lab.usage import __main__ as cli
 from ai_lab.usage import store
 from ai_lab.usage.balances import BalanceEntry, parse_entry, read_balance
-from ai_lab.usage.harnesses import agy_email, claude_account, locate_agy, probe_agy
+from ai_lab.usage.harnesses import agy_email, claude_account, probe_agy
 from ai_lab.usage.quota import agy_pools, agy_tier, claude_windows, codex_windows, project, window_view, windows_now
 from ai_lab.usage.series import burn, read_series, record_sample
 
@@ -31,7 +31,7 @@ def sample(frm, at, used):
     return {'from': frm, 'at': at, 'windows': w5(used)}
 
 
-def test_claude_and_codex_payloads_read_as_windows_labelled_by_length():
+def test_claude_and_codex_payloads_read_as_windows_labeled_by_length():
     rl = {'five_hour': {'used_percentage': 5, 'resets_at': (NOW + H) / 1000}, 'seven_day': {'used_percentage': 'x'}}
     assert claude_windows(rl) == {'5h': {'used': 5.0, 'resetsAt': NOW + H, 'windowMs': 5 * H}}
     assert claude_windows(None) == {}
@@ -219,7 +219,9 @@ def test_agy_pools_record_per_login_and_the_probe_failure_teaches(tmp_path, monk
     assert [(r['key'], r['windows']) for r in recs] == [('agy:g@example.com', [])], 'logged in, no sample yet'
     line = {'quota': {'gemini-5h': {'remaining_fraction': 0.5, 'reset_in_seconds': 3600}}}
     assert cli.record_payload('agy', line, root, now=NOW, agy_dir=agy_dir) == agy_pools(line, NOW)
-    monkeypatch.setattr('ai_lab.usage.__main__.locate_agy', lambda: None)
+    monkeypatch.setenv('PATH', str(tmp_path / 'empty'))
+    monkeypatch.setenv('LOCALAPPDATA', str(tmp_path / 'empty'))
+    monkeypatch.setattr('ai_lab.agents.Path.home', lambda: tmp_path / 'empty')
     assert 'error' in cli._probe(root, now=NOW, agy_dir=agy_dir)
     (rec,) = cli.read_records(root, now=NOW, agy_dir=agy_dir)
     assert rec['key'] == 'agy:g@example.com|gemini'
@@ -236,8 +238,6 @@ def test_probe_agy_names_each_failure(tmp_path):
     assert probe_agy(agy, run=lambda *a, **k: Done(0, '{"command": {}}')) == {'command': {}}
     assert 'exited 2' in probe_agy(agy, run=lambda *a, **k: Done(2, 'boom'))['error']['cause']
     assert 'no JSON' in probe_agy(agy, run=lambda *a, **k: Done(0, 'hello'))['error']['cause']
-    assert locate_agy(env={'PATH': str(tmp_path)}, platform='linux', home=tmp_path, exists=lambda p: p == agy) == agy
-    assert locate_agy(env={}, platform='linux', home=tmp_path, exists=lambda p: False) is None
 
 
 def test_balances_read_per_provider_and_every_wall_names_its_door():

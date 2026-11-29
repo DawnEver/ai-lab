@@ -1,6 +1,6 @@
 """Quota windows: each source's payload read into ``{<span>: {used, resetsAt, windowMs}}``, and a window's view now.
 
-Spans are labelled by their length (``5h``, ``7d``); times are epoch ms; ``used`` is % of the window, 0..100.
+Spans are labeled by their length (``5h``, ``7d``); times are epoch ms; ``used`` is % of the window, 0..100.
 The sources, each a measured contract:
 
 - Claude: the statusLine payload's ``rate_limits`` (``{five_hour, seven_day: {used_percentage, resets_at}}``).

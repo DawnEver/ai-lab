@@ -24,9 +24,10 @@ from collections.abc import Sequence
 from pathlib import Path
 from typing import Final
 
+from ai_lab.agents import AgentNotFound, locate
 from ai_lab.usage import store
 from ai_lab.usage.balances import BalanceEntry, parse_entry, read_balance
-from ai_lab.usage.harnesses import AGY_DIR, agy_email, claude_account, locate_agy, probe_agy
+from ai_lab.usage.harnesses import AGY_DIR, agy_email, claude_account, probe_agy
 from ai_lab.usage.quota import agy_pools, claude_windows, codex_windows, windows_now
 
 __all__ = ['main', 'read_records', 'record_payload']
@@ -127,12 +128,12 @@ def record_payload(source: str, payload: object, root: Path, *, now: float, path
 
 
 def _probe(root: Path, *, now: float, agy_dir: Path) -> dict:
-    agy = locate_agy()
-    if agy is None:
-        result = {'error': {'cause': 'agy is not on PATH nor in its install dir, so its quota goes stale',
-                            'door': 'install agy, or put its bin dir on PATH'}}  # fmt: skip
-    else:
-        result = probe_agy(agy)
+    try:
+        result = probe_agy(locate('agy'))
+    except AgentNotFound as error:
+        result = {
+            'error': {'cause': f'{error}; so its quota goes stale', 'door': 'install agy, or put its bin dir on PATH'}
+        }
     if 'error' not in result:
         result = record_payload('agy', result, root, now=now, agy_dir=agy_dir)
     (root / _PROBE_FILE).parent.mkdir(parents=True, exist_ok=True)
@@ -140,7 +141,7 @@ def _probe(root: Path, *, now: float, agy_dir: Path) -> dict:
     return result
 
 
-def _labelled(spec: str) -> tuple[str, Path]:
+def _labeled(spec: str) -> tuple[str, Path]:
     label, sep, path = spec.partition('=')
     if not sep or not label or not path:
         msg = f'{spec!r}: the form is LABEL=PATH'
@@ -156,7 +157,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     r = verbs.add_parser('read', help='every account record now')
     r.add_argument('--json', action='store_true', help='one JSON document {at, records}')
     r.add_argument('--machine', default='host', help='names a login-less Claude dir in its key')
-    r.add_argument('--claude-dir', type=_labelled, action='append', default=[], metavar='LABEL=PATH')
+    r.add_argument('--claude-dir', type=_labeled, action='append', default=[], metavar='LABEL=PATH')
     r.add_argument('--agy-dir', type=Path, default=AGY_DIR)
     r.add_argument('--balance', type=parse_entry, action='append', default=[], metavar='PROVIDER[:LABEL[:USER]]')
     r.add_argument('--stale-ms', type=float, default=_STALE_MS, help='older readings are never projected from')

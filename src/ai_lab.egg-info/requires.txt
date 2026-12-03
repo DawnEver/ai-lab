@@ -1,0 +1,4 @@
+lab-commons[paths] @ git+https://github.com/DawnEver/lab-commons.git
+
+[dev]
+dev-lab[test] @ git+https://github.com/DawnEver/dev-lab.git

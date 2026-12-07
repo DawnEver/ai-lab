@@ -225,10 +225,9 @@ _ABSENT: Final = frozenset({
 #: dev-lab re-render added sixteen rules; six gained mechanisms here, ten are declared absent above.
 #: Raised to 50 on 2026-11-27: the dev-lab relock added SHARE-FOLDER-HOLDS-DATA, and this library declares no
 #: share folder; its two siblings from the same relock gained mechanisms above.
-#: 2026-12-07 relock: the set is 54 against this ceiling of 50 -- six seat-workflow/poller rules declared absent
-#: above, ONE-BRANCH-PER-SESSION and HOOKS-ARE-WIRED gained mechanisms. A rise needs a user ruling, so the
-#: ceiling stays and test_the_absent_set_does_not_grow reds until one is given.
-_ABSENT_CEILING: Final = 50
+#: Raised 50 -> 54 on 2026-12-07 (user ruling toolchain D154): the 2026-12-07 relock declared six seat-workflow/poller
+#: rules absent above; ONE-BRANCH-PER-SESSION and HOOKS-ARE-WIRED gained mechanisms.
+_ABSENT_CEILING: Final = 54
 
 
 def test_every_rule_is_enforced_or_declared_absent() -> None:

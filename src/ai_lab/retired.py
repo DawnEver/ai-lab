@@ -123,6 +123,15 @@ RETIRED: Final = (
         'decision off raw answers, so the wire function is named for the parse_decision slot it fills',
         '2026-11-24', 'renamed',
     ),
+    Retired(
+        'field', 'monthly_usd', '[ai_lab.spend_cap]',
+        "a provider's month is its spend_cap; [ai_lab.spend] keeps only reset_day", '2026-11-06', 'renamed',
+    ),
+    Retired(
+        'field', 'reserve_usd', '[ai_lab.spend_cap] minus [ai_lab.standing]',
+        'a reserve is what no standing allotment holds of a spend_cap; [ai_lab.spend] keeps only reset_day',
+        '2026-11-06', 'renamed',
+    ),
 )  # fmt: skip
 
 _BY_NAME: Final = {(r.kind, r.spelling): r for r in RETIRED}

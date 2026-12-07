@@ -257,7 +257,17 @@ def _files(row: Provider, state: Path | None) -> _Files:
 
 
 def _holders(path: Path) -> list[int]:
-    return json.loads(path.read_text(encoding='utf-8')) if path.is_file() else []
+    """The holder pids *path* records; ``[]`` when it is absent, refused when it is not a list of pids."""
+    if not path.is_file():
+        return []
+    try:
+        pids = json.loads(path.read_text(encoding='utf-8'))
+    except ValueError:
+        pids = None
+    if not isinstance(pids, list) or not all(isinstance(pid, int) for pid in pids):
+        msg = f'{path} is not a JSON list of holder pids; delete it (the next ensure re-records its holder)'
+        raise Unsupported(msg)
+    return pids
 
 
 def _write(path: Path, text: str) -> None:

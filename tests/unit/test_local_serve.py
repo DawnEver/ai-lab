@@ -216,3 +216,13 @@ def test_a_started_servers_log_and_preset_live_in_the_state_directory(tmp_path):
     )  # fmt: skip
     assert logs == [tmp_path / 'serve-llamacpp.log']
     assert (tmp_path / 'serve-llamacpp.ini').read_text(encoding='utf-8') == preset(ROUTER)
+
+
+def test_a_model_that_never_loads_is_refused_naming_the_server_log(tmp_path):
+    def stuck(url, model):
+        msg = f'model {model!r} not loaded after 600s'
+        raise Unsupported(msg)
+
+    with pytest.raises(Unsupported, match='not loaded') as refused:
+        ensure(ROW, ROUTER, probe=lambda _: True, state=tmp_path, model='qwen3.8-27b', load=stuck)
+    assert str(tmp_path / 'serve-llamacpp.log') in str(refused.value)

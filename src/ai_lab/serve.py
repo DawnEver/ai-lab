@@ -182,7 +182,7 @@ def _load(url: str, model: str, *, timeout: float = TIMEOUT) -> None:
             return
         time.sleep(1.0)
         waited += 1.0
-    msg = f'model {model!r} not loaded after {timeout:.0f}s; see the server log beside serve.toml'
+    msg = f'model {model!r} not loaded after {timeout:.0f}s'
     raise Unsupported(msg)
 
 
@@ -310,7 +310,11 @@ def ensure(
                 watcher(row.name, log)
         outcome = 'started'
     if model is not None:
-        load(row.url, model)
+        try:
+            load(row.url, model)
+        except Unsupported as refused:
+            msg = f'{refused}; see {log}'
+            raise Unsupported(msg) from refused
     return outcome
 
 

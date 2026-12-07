@@ -234,3 +234,11 @@ def test_a_corrupt_holders_file_is_refused_naming_it_and_the_remedy(tmp_path):
     with pytest.raises(Unsupported, match='delete it') as refused:
         release(ROW, 100, alive=lambda _: True, stop=lambda _: None, state=tmp_path)
     assert str(holders) in str(refused.value)
+
+
+def test_a_write_never_collides_with_another_writers_temporary(tmp_path):
+    # Two sessions write one holders file at once: neither may write through the other's temporary.
+    (tmp_path / 'serve-llamacpp.holders.new').mkdir()
+    ensure(ROW, {'command': ['x']}, probe=lambda _: True, holder=100, state=tmp_path)
+    assert (tmp_path / 'serve-llamacpp.holders').read_text(encoding='utf-8') == '[100]'
+    assert sorted(p.name for p in tmp_path.iterdir()) == ['serve-llamacpp.holders', 'serve-llamacpp.holders.new']

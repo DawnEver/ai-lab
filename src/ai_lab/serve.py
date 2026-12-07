@@ -272,9 +272,12 @@ def _holders(path: Path) -> list[int]:
 
 def _write(path: Path, text: str) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
-    fresh = path.with_name(f'{path.name}.new')
-    fresh.write_text(text, encoding='utf-8')
-    fresh.replace(path)
+    fresh = path.with_name(f'{path.name}.{os.getpid()}.tmp')
+    try:
+        fresh.write_text(text, encoding='utf-8')
+        fresh.replace(path)
+    finally:
+        fresh.unlink(missing_ok=True)
 
 
 def ensure(

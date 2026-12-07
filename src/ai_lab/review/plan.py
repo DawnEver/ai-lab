@@ -20,6 +20,7 @@ from typing import Final
 
 from ai_lab.client import Provider, catalogue
 from ai_lab.review.method import (
+    EXIT_REFUSED,
     METHOD_DIR,
     Method,
     UnknownMethodVersion,
@@ -32,7 +33,6 @@ from ai_lab.review.rules import pick, render_prompt
 
 __all__ = ['build_plan', 'effective_profiles', 'eligible_weights']
 
-_EXIT_REFUSED: Final = 2
 _REQUIRED: Final = ('manifest', 'run_id', 'started_at', 'date', 'seed')
 _CUSTOM_REQUIRED: Final = ('key', 'source', 'context', 'scope')
 #: What a custom profile is unless it says otherwise.
@@ -228,7 +228,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         plan = build_plan(method, **_request(sys.stdin.read(), method.spec['pick']['count']))
     except (FileNotFoundError, UnknownMethodVersion, ValueError, TypeError) as refused:
         sys.stderr.write(f'refused: {refused}\n')
-        return _EXIT_REFUSED
+        return EXIT_REFUSED
     sys.stdout.write(json.dumps(plan, ensure_ascii=False) + '\n')
     return 0
 

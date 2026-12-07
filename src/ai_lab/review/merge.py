@@ -15,14 +15,11 @@ import argparse
 import json
 import sys
 from collections.abc import Sequence
-from typing import Final
 
-from ai_lab.review.method import METHOD_DIR, UnknownMethodVersion, load_method, principle_list, rule_ids
+from ai_lab.review.method import EXIT_REFUSED, METHOD_DIR, UnknownMethodVersion, load_method, principle_list, rule_ids
 from ai_lab.review.rules import merge
 
 __all__ = []
-
-_EXIT_REFUSED: Final = 2
 
 
 def _run_record(text: str) -> dict:
@@ -66,7 +63,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         )
     except (FileNotFoundError, UnknownMethodVersion, ValueError, TypeError) as refused:
         sys.stderr.write(f'refused: {refused}\n')
-        return _EXIT_REFUSED
+        return EXIT_REFUSED
     sys.stdout.write(json.dumps(doc, ensure_ascii=False) + '\n')
     return 0
 

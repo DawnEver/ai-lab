@@ -17,6 +17,7 @@ from typing import Final
 from ai_lab.client import route
 
 __all__ = [
+    'EXIT_REFUSED',
     'METHOD_DIR',
     'METHOD_SCHEMA_VERSIONS',
     'NO_PRINCIPLES',
@@ -30,6 +31,9 @@ __all__ = [
     'principle_list',
     'rule_ids',
 ]
+
+#: A review command's exit code when it refuses its input (every ``ai_lab.review`` entry point).
+EXIT_REFUSED: Final = 2
 
 #: The packaged method directory (package data, shipped in the wheel).
 METHOD_DIR: Final = Path(__file__).with_name('method_data')

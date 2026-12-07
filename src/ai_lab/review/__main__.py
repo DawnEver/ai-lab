@@ -48,6 +48,7 @@ from ai_lab.review.explore import Changed, brief, change_map, commit_messages, s
 from ai_lab.review.explore import diff as git_diff
 from ai_lab.review.explore import numstat as git_numstat
 from ai_lab.review.method import (
+    EXIT_REFUSED,
     METHOD_DIR,
     UnknownMethodVersion,
     configured_providers,
@@ -62,7 +63,6 @@ from ai_lab.review.tiers import evidence, ledger_path, record
 
 __all__ = []
 
-_EXIT_REFUSED: Final = 2
 _EXIT_TRUNCATED: Final = 3
 
 #: The synthesis pass's change text: the slices' findings, then the range's file summary.
@@ -169,7 +169,7 @@ def main(
         runs = batch.from_arguments(args, answer=call, connect=connect)
     except (FileNotFoundError, UnknownMethodVersion, ValueError, TypeError) as refused:
         sys.stderr.write(f'refused: {refused}\n')
-        return _EXIT_REFUSED
+        return EXIT_REFUSED
 
     provider = (args.providers or configured_providers({}, 'headless')
                 or method.spec['run_modes']['headless']['providers'])[0]  # fmt: skip

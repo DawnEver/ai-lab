@@ -46,6 +46,7 @@ from ai_lab import batch
 from ai_lab.call import answer
 from ai_lab.review.explore import TURN_BYTES, TURNS, change_map, serve
 from ai_lab.review.method import (
+    EXIT_REFUSED,
     METHOD_DIR,
     REVIEW_TASK,
     Method,
@@ -61,7 +62,6 @@ from ai_lab.review.source import BundleSource, GitSource, NotHeld, Source
 __all__ = ['ANCHOR_WINDOW', 'CLOSING', 'OUTCOMES', 'SCHEMA_VERSION', 'fence', 'invalid', 'judge_of', 'verified']
 
 SCHEMA_VERSION: Final = 1
-_EXIT_REFUSED: Final = 2
 
 #: The verdicts a judge may reach; anything else is not judged, and stays ``present``.
 OUTCOMES: Final = ('fixed', 'present', 'false-positive')
@@ -336,7 +336,7 @@ def main(
         runs = batch.from_arguments(args, answer=call, connect=connect)
     except (FileNotFoundError, UnknownMethodVersion, ValueError, TypeError) as refused:
         sys.stderr.write(f'refused: {refused}\n')
-        return _EXIT_REFUSED
+        return EXIT_REFUSED
     mode = method.spec['run_modes']['headless']
     providers = configured_providers({}, 'headless') or mode['providers']
     mapped = change_map(source.label, rows)

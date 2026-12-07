@@ -9,7 +9,9 @@ license = "MIT"
 license-files = ["LICENSE"]
 description = "Vendor-neutral typed decisions and schema-bound responses from any model"
 readme = "README.md"
-requires-python = ">=3.12"
+# The family Python (dev_lab.dev.pythontoolchain), rendered here as in every family repo; the ceiling is the
+# one-interpreter ruling of 2026-11-27, not a resolver bound.
+requires-python = ">=3.14,<3.15"
 authors = [{ name = "Mingyang Bao" }]
 # HTTP is urllib and the provider table is tomllib. lab-commons supplies what the family already owns:
 # the config search path (`paths`) and the key store (`credentials`).
@@ -43,7 +45,7 @@ markers = [
 
 [tool.ruff]
 line-length = 120
-target-version = "py312"
+target-version = "py314"
 
 [tool.ruff.format]
 quote-style = "single"

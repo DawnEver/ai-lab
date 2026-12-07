@@ -55,8 +55,9 @@ from urllib.parse import urlsplit
 
 from lab_commons.paths import config_root
 
-from ai_lab.client import APP, Provider, catalogue
+from ai_lab.client import Provider, catalogue
 from ai_lab.errors import Unsupported
+from ai_lab.hostenv import APP
 
 __all__ = ['argv', 'contention', 'ensure', 'models_of', 'preset', 'release', 'serve_file', 'specs', 'watch']
 

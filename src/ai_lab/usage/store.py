@@ -17,6 +17,7 @@ from pathlib import Path
 
 from lab_commons.paths import output_root
 
+from ai_lab.hostenv import APP
 from ai_lab.usage.series import read_series, record_sample
 
 __all__ = [
@@ -30,7 +31,7 @@ __all__ = [
 
 def default_store() -> Path:
     """Where the store lives: ai-lab's output root (``$AI_LAB_HOME/output`` when set, else the user cache)."""
-    return output_root('ai_lab') / 'usage'
+    return output_root(APP) / 'usage'
 
 
 def account_key(source: str, account: Mapping | None, *, fallback: str, pool: str | None = None) -> str:

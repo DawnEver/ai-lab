@@ -18,7 +18,7 @@ from collections.abc import Mapping
 from datetime import datetime
 from typing import Final
 
-from ai_lab.usage.series import burn
+from ai_lab.usage.series import HOUR_MS, burn
 
 __all__ = [
     'agy_pools',
@@ -31,12 +31,11 @@ __all__ = [
     'windows_now',
 ]
 
-_H: Final = 3_600_000
-_CLAUDE_WINDOWS: Final = {'five_hour': 5 * _H, 'seven_day': 168 * _H}
+_CLAUDE_WINDOWS: Final = {'five_hour': 5 * HOUR_MS, 'seven_day': 168 * HOUR_MS}
 #: Too early in a window the average pace is noise; nothing is projected from it.
 _MIN_ELAPSED_FRACTION: Final = 0.1
 _AGY_POOL: Final = re.compile(r'^[a-z0-9][a-z0-9._-]{0,39}$', re.IGNORECASE)
-_AGY_SPANS: Final = {'daily': 24 * _H, 'day': 24 * _H, 'weekly': 168 * _H, 'week': 168 * _H}
+_AGY_SPANS: Final = {'daily': 24 * HOUR_MS, 'day': 24 * HOUR_MS, 'weekly': 168 * HOUR_MS, 'week': 168 * HOUR_MS}
 #: agy's internal slug for its "Claude and GPT models" pool, named for what it holds.
 _AGY_POOL_LABELS: Final = {'3p': 'claude-gpt'}
 #: A reset time below this is in epoch seconds, else epoch ms.
@@ -52,7 +51,7 @@ def _pct(value: object) -> float | None:
 
 def span_label(window_ms: float) -> str:
     """A window's label from its length: ``5h``, ``7d``."""
-    return f'{round(window_ms / _H)}h' if window_ms < 24 * _H else f'{round(window_ms / (24 * _H))}d'
+    return f'{round(window_ms / HOUR_MS)}h' if window_ms < 24 * HOUR_MS else f'{round(window_ms / (24 * HOUR_MS))}d'
 
 
 def claude_windows(rate_limits: object) -> dict:
@@ -82,7 +81,7 @@ def codex_windows(limits: object) -> dict:
 
 def _span_ms(count: str | None, unit: str | None, word: str | None) -> int:
     if count:
-        return int(count) * (_H if unit.lower() == 'h' else 24 * _H)
+        return int(count) * (HOUR_MS if unit.lower() == 'h' else 24 * HOUR_MS)
     return _AGY_SPANS[word.lower()]
 
 
@@ -153,7 +152,8 @@ def window_view(window: Mapping, at: float) -> dict | None:
         return None
     elapsed = window_ms - (reset - at)
     early = elapsed < window_ms * _MIN_ELAPSED_FRACTION
-    return {'used': used, 'resetsAt': reset, 'windowMs': window_ms, 'perHour': None if early else used / elapsed * _H}
+    per_hour = None if early else used / elapsed * HOUR_MS
+    return {'used': used, 'resetsAt': reset, 'windowMs': window_ms, 'perHour': per_hour}
 
 
 def project(view: Mapping, *, recent: float | None, now: float, fresh: bool) -> dict | None:
@@ -166,14 +166,14 @@ def project(view: Mapping, *, recent: float | None, now: float, fresh: bool) -> 
     if not fresh or view['used'] >= 100 or view['perHour'] is None or not view['resetsAt'] > now:  # noqa: PLR2004
         return None
     rate = view['perHour'] if recent is None else recent
-    eta = now + (100 - view['used']) / rate * _H if rate > 0 else None
-    at_reset = view['used'] + rate * (view['resetsAt'] - now) / _H
+    eta = now + (100 - view['used']) / rate * HOUR_MS if rate > 0 else None
+    at_reset = view['used'] + rate * (view['resetsAt'] - now) / HOUR_MS
     return {'atReset': at_reset, 'eta': eta, 'short': eta is not None and eta < view['resetsAt']}
 
 
 def _cells(window_ms: float) -> int:
     """About as fine as a phone shows: 5h -> 10 cells of 30 min, 7d -> 14 of 12 h."""
-    return max(1, round(window_ms / (30 * 60_000 if window_ms <= 24 * _H else 12 * _H)))
+    return max(1, round(window_ms / (30 * 60_000 if window_ms <= 24 * HOUR_MS else 12 * HOUR_MS)))
 
 
 def windows_now(series: list[dict], *, now: float, stale_ms: float) -> tuple[float | None, list[dict]]:

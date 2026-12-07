@@ -76,6 +76,11 @@ preset (`serve-llamacpp.ini`, INI) from it on every `ensure`; never edit the INI
 its llama-server options, keys as the long option without `--`; `shared` holds what all of them share.
 `--host`, `--port` and `--models-preset` are set by `ai_lab.serve` and refused in `command`.
 
+The config root keeps only `serve.toml`. What `ai_lab.serve` writes at run time -- the rendered preset
+`serve-llamacpp.ini`, the server log `serve-llamacpp.log`, and the `serve-llamacpp.pid` / `.holders` state --
+lives in `serve/` under the ai-lab state directory (`$AI_LAB_HOME/state`, else the platform's user state dir
+for `ai_lab`). Older `serve-*` files beside `serve.toml` are ignored; delete them.
+
 ```toml
 [llamacpp]
 command = ["~/tools/llama.cpp/llama-server", "--models-max", "1"]

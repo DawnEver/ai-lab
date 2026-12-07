@@ -6,7 +6,9 @@ from datetime import UTC, date, datetime
 import pytest
 
 from ai_lab import ResponseRequest, Text, budget, connect, hostenv, spend
+from ai_lab.errors import Unsupported
 from ai_lab.prices import BATCH_RATE, Price, Quote
+from ai_lab.retired import RETIRED
 
 _REQUEST = ResponseRequest('i', (Text('t'),), {'type': 'object', 'properties': {}})
 _ONE_PER_MILLION = Quote(Price(1.0, 2.0, 0.5), 'test', agreed=True, sources={})
@@ -169,12 +171,23 @@ def test_a_malformed_spend_table_is_refused_by_name(tmp_path, machine, rows):
         spend.report(today=date(2026, 10, 6), directory=tmp_path, price=_price)
 
 
-@pytest.mark.parametrize(('key', 'home'), [('monthly_usd', 'spend_cap'), ('reserve_usd', 'standing')])
-def test_the_retired_month_and_reserve_keys_are_refused_naming_where_each_lives_now(tmp_path, machine, key, home):
+_MOVED_SPEND_KEYS = [r for r in RETIRED if r.kind == 'field' and r.replacement.startswith('[ai_lab.spend_cap]')]
+
+
+def test_the_month_and_the_reserve_both_left_the_spend_table():
+    assert sorted(r.replacement for r in _MOVED_SPEND_KEYS) == [
+        '[ai_lab.spend_cap]', '[ai_lab.spend_cap] minus [ai_lab.standing]',
+    ]  # fmt: skip
+
+
+@pytest.mark.parametrize('row', _MOVED_SPEND_KEYS, ids=lambda r: r.spelling)
+def test_a_retired_spend_key_is_refused_naming_where_it_lives_now(tmp_path, machine, row):
     """The 750/250 split is now a provider's ``spend_cap`` minus what its ``standing`` allotments hold."""
-    machine(f'{key} = 1000\n')
-    with pytest.raises(ValueError, match=rf'{key} is now .*{home}'):
+    machine(f'{row.spelling} = 1000\n')
+    with pytest.raises(Unsupported, match=r'registered in ai_lab.retired') as refused:
         spend.report(today=date(2026, 10, 6), directory=tmp_path, price=_price)
+    assert repr(row.spelling) in str(refused.value)
+    assert repr(row.replacement) in str(refused.value)
 
 
 def test_a_torn_ledger_line_is_counted_never_a_failed_report(tmp_path):

@@ -6,9 +6,11 @@ from pathlib import Path
 
 import pytest
 
+from ai_lab import serve
+from ai_lab.budget import state_dir
 from ai_lab.client import Provider
 from ai_lab.errors import Unsupported
-from ai_lab.serve import argv, contention, ensure, models_of, preset, release, specs, watch
+from ai_lab.serve import argv, contention, ensure, models_of, preset, release, serve_file, specs, watch
 
 ROW = Provider(name='llamacpp', wire='openai_chat', url='http://127.0.0.1:8080', auth='local', openai_path='/v1')
 
@@ -170,12 +172,12 @@ def test_ensure_loads_the_chosen_model_and_refuses_an_unknown_one(tmp_path):
         probe=lambda _: True,
         state=tmp_path,
         model='qwen3-coder-30b-a3b',
-        load=lambda u, m: loaded.append(m),
+        load=lambda u, m, t: loaded.append(m),
     )
     assert out == 'running'
     assert loaded == ['qwen3-coder-30b-a3b']
     with pytest.raises(Unsupported, match=r'qwen3.8-27b'):
-        ensure(ROW, ROUTER, probe=lambda _: True, state=tmp_path, model='nope', load=lambda u, m: None)
+        ensure(ROW, ROUTER, probe=lambda _: True, state=tmp_path, model='nope', load=lambda u, m, t: None)
 
 
 def test_a_switch_away_from_a_model_another_live_session_uses_is_announced(tmp_path):
@@ -219,8 +221,8 @@ def test_a_started_servers_log_and_preset_live_in_the_state_directory(tmp_path):
 
 
 def test_a_model_that_never_loads_is_refused_naming_the_server_log(tmp_path):
-    def stuck(url, model):
-        msg = f'model {model!r} not loaded after 600s'
+    def stuck(url, model, timeout):
+        msg = f'model {model!r} not loaded after {timeout:.0f}s'
         raise Unsupported(msg)
 
     with pytest.raises(Unsupported, match='not loaded') as refused:
@@ -245,3 +247,38 @@ def test_a_write_never_collides_with_another_writers_temporary(tmp_path):
     ensure(ROW, {'command': ['x']}, probe=lambda _: True, holder=100, state=state)
     assert (state / 'serve-llamacpp.holders').read_text(encoding='utf-8') == '[100]'
     assert sorted(p.name for p in state.iterdir()) == ['serve-llamacpp.holders', 'serve-llamacpp.holders.new']
+
+
+def test_by_default_the_servers_files_live_in_the_state_directory_and_none_in_the_config_root():
+    """``config_root`` holds only the user's ``serve.toml``; pid, holders, log and preset are runtime state."""
+    answers = iter([False, True])
+    ensure(
+        ROW, ROUTER, probe=lambda _: next(answers), spawn=lambda _: 4242, sleep=lambda _: None,
+        holder=100, watcher=lambda *_: None,
+    )  # fmt: skip
+    written = sorted(p.name for p in (state_dir() / 'serve').iterdir())
+    assert written == ['serve-llamacpp.holders', 'serve-llamacpp.ini', 'serve-llamacpp.pid']
+    config = serve_file().parent
+    assert not config.exists() or not any(config.iterdir())
+
+
+def test_ensure_on_the_command_line_passes_its_timeout_through(monkeypatch):
+    """``ensure --timeout <seconds>`` bounds the health wait it reaches."""
+    waits = []
+    serve_file().parent.mkdir(parents=True, exist_ok=True)
+    serve_file().write_text('[llamacpp]\ncommand = ["x"]\n', encoding='utf-8')
+    monkeypatch.setattr(serve, 'catalogue', lambda: {'llamacpp': ROW})
+    monkeypatch.setattr(serve, '_spawn', lambda command, log: None)
+    monkeypatch.setattr(serve, '_probe', lambda _: False)
+    monkeypatch.setattr(serve, '_await', lambda row, probe, sleep, timeout, log: waits.append(timeout))
+    assert serve.main(['ensure', 'llamacpp', '--timeout', '7']) == 0
+    assert waits == [7.0]
+
+
+def test_ensure_bounds_the_model_load_by_its_timeout(tmp_path):
+    loads = []
+    ensure(
+        ROW, ROUTER, probe=lambda _: True, state=tmp_path, model='qwen3.8-27b', timeout=7,
+        load=lambda url, model, timeout: loads.append((model, timeout)),
+    )  # fmt: skip
+    assert loads == [('qwen3.8-27b', 7)]

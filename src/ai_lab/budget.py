@@ -192,18 +192,16 @@ def reset_day() -> int:
     """The day of the month (1-28, UTC) a month opens on: ``[ai_lab.spend] reset_day``, else the 1st.
 
     The table's one key; a malformed day, or a key the table does not hold, is refused by name. Its former
-    ``monthly_usd`` and ``reserve_usd`` are refused naming where each lives now: a provider's month is
-    ``[ai_lab.spend_cap]``, and a reserve is what no ``[ai_lab.standing]`` allotment holds of it.
+    keys are refused through :mod:`ai_lab.retired`, naming where each lives now.
     """
     table = _table().get(PERIOD, {})
     if not isinstance(table, dict):
         msg = f'[{APP}.{PERIOD}] is a table, got {table!r}'
         raise ValueError(msg)  # noqa: TRY004 -- a malformed machine file is a value error, not a type error
-    moved = {'monthly_usd': f'[{APP}.{TABLE}]', 'reserve_usd': f'[{APP}.{TABLE}] minus [{APP}.standing]'}
     if unknown := sorted(set(table) - {'reset_day'}):
-        where = '; '.join(f'{k} is now {moved[k]}' for k in unknown if k in moved)
+        for key in unknown:
+            retired.refuse('field', key, f'[{APP}.{PERIOD}] in {config_path()}')
         msg = f'[{APP}.{PERIOD}] has unknown key(s) {unknown}; its one key is reset_day'
-        msg += f' ({where})' if where else ''
         raise ValueError(msg)
     day = table.get('reset_day', DEFAULT_RESET_DAY)
     if not isinstance(day, int) or isinstance(day, bool) or not 1 <= day <= _LAST_COMMON_DAY:

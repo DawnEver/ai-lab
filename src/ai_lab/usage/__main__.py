@@ -197,5 +197,15 @@ def main(argv: Sequence[str] | None = None) -> int:
     return 1 if 'error' in result else 0
 
 
+#: A ``record`` is one stdin payload parsed and appended, started DETACHED by a status line or a bridge: past this it
+#: has hung (on a stdin nobody closes, a lock, a disk) and ends itself, never living on orphaned (2026-12-01: such
+#: records lived for hours with a dead parent). A ``read`` or ``probe`` is waited on by its caller and keeps no bound.
+RECORD_DEADLINE_S: Final = 60.0
+
+
 if __name__ == '__main__':
+    if sys.argv[1:2] == ['record']:
+        from lab_commons.launch import deadline
+
+        deadline(RECORD_DEADLINE_S, f'ai_lab.usage {" ".join(sys.argv[1:3])}')
     raise SystemExit(main())

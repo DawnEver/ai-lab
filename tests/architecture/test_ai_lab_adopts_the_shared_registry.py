@@ -73,9 +73,21 @@ _MECHANISMS: Final = {
     'PR-REVIEW-IS-ONE-SHOT-ADVICE': (TestPath('pyproject.toml'),),
     # Adopted 2026-10-23 with the move to dev-lab: the PR-flow rows are the forge's own admission and carry
     # steps (dev_lab.dev.pradmit, dev_lab.dev.forgecarry) over the same declared integrator table.
-    'ONE-SESSION-ONE-PR': (TestPath('pyproject.toml'),),
+    # Renamed upstream 2026-12 (ONE-SESSION-ONE-PR -> ONE-BRANCH-PER-SESSION): the same forge admission.
+    'ONE-BRANCH-PER-SESSION': (TestPath('pyproject.toml'),),
     'NO-STACKED-PRS': (TestPath('pyproject.toml'),),
     'DOCS-ONLY-CARRIES': (TestPath('pyproject.toml'),),
+    # Adopted 2026-12-07 with the dev-lab relock (toolchain-relock): more PR-flow rows of the forge's own
+    # admission, carry and review steps over the declared integrator and review tables.
+    **dict.fromkeys(
+        ('ONE-PR-PER-TASK', 'ONE-BRANCH-ONE-OWNER', 'EVIDENCE-AT-HEAD', 'D323-REVIEWER', 'BREAK-GLASS-NEEDS-EVIDENCE',
+         'STACKED-ON-DECLARED', 'PUSH-WAITS-FOR-ITS-LAND'),
+        (TestPath('pyproject.toml'),),
+    ),
+    # Adopted 2026-12-07: the rendered ci.yml runs the tests on Actions, and the render test pins it.
+    'GITHUB-TESTS-ON-ACTIONS': (
+        TestPath('.github/workflows/ci.yml'), TestPath('tests/architecture/test_the_ci_workflow_is_rendered.py'),
+    ),
     # Adopted 2026-11-03 with dev-lab integrate/main: three more PR-flow rows of the forge's own admission over
     # the same declared integrator table (a PR opens as a draft, forge writes go through its doors, no push
     # lands on a merged PR).
@@ -119,7 +131,14 @@ _MECHANISMS: Final = {
          # Gained 2026-11-22 with dev-lab 77ef8452: the rendered deny rows refuse code written under output/ and a
          # hash-like worktree name, and the same live wiring's Stop hook sends back a final message naming an
          # image by a relative path.
-         'OUTPUT-HOLDS-NO-CODE', 'WORKTREE-NAMES-ITS-TASK', 'IMAGES-BY-ABSOLUTE-PATH'),
+         'OUTPUT-HOLDS-NO-CODE', 'WORKTREE-NAMES-ITS-TASK', 'IMAGES-BY-ABSOLUTE-PATH',
+         # Gained 2026-12-07 with the dev-lab relock (toolchain-relock): HOOKS-ARE-WIRED and
+         # RECORDS-NEVER-LAND-IN-SCRATCH are shipped deny rows the live test pins, the wiring fails closed when the
+         # engine is gone (HOOKS-LIVE-OR-LOUD), and the guard routes issue writes through the forge's
+         # issuetracked validator (the four task-ledger rows).
+         'HOOKS-ARE-WIRED', 'RECORDS-NEVER-LAND-IN-SCRATCH', 'HOOKS-LIVE-OR-LOUD',
+         'INTEGRATOR-PLANS-AND-DECIDES', 'PRIOR-DECISIONS-FIRST', 'ONE-TASK-ONE-OWNER-FAN-OUT',
+         'CLOSE-ON-VERIFIED-ORIGIN'),
         (TestPath('tests/architecture/test_the_agent_guard_is_live.py'),),
     ),
     # Adopted 2026-11-20 with dev-lab 2adcab2: `[tool.dev_lab.dep] extras` is the one declaration; the rendered
@@ -151,11 +170,11 @@ _MECHANISMS: Final = {
 _ABSENT: Final = frozenset({
     # Workflow machinery ai-lab does not run: no push gate, verdict ledger, forge door, lanes, sessions.
     'VERDICT-BAR-IS-THE-INCREMENT', 'NETWORK-RETRY-THEN-REPORT', 'SHARED-CHECKOUT', 'FORGE-THROUGH-THE-DOOR',
-    'VERDICT-AS-STATUS', 'ISSUE-IS-INTENT', 'ONE-BRANCH-PER-SESSION', 'MERGE-DEVIATIONS-NAMED',
+    'VERDICT-AS-STATUS', 'ISSUE-IS-INTENT', 'MERGE-DEVIATIONS-NAMED',
     'AUTO-MODE-RUNS-THE-DOORS', 'VERDICTS-FROM-THE-FORGE', 'MAIN-SESSION-PUBLISHES', 'ONE-BOX-ONE-LOCK',
     # The environment: no own venv door yet,
     # so nothing installs hooks or dependencies through a checked door here.
-    'HOOKS-ARE-WIRED', 'INSTALL-DOOR-DELIVERS-THE-DECLARATION', 'ENV-MUTATION-THROUGH-THE-DOOR',
+    'INSTALL-DOOR-DELIVERS-THE-DECLARATION', 'ENV-MUTATION-THROUGH-THE-DOOR',
     'LATEST-DEPENDENCIES',
     # Domain and measurement rules: no physics, units, tolerances, bars, capability matrix or cases.
     'IMPLEMENT-EVERYTHING', 'BAR-IS-A-CONSTANT', 'UNITS-GO-THROUGH-PINT', 'TOLERANCE-CARRIES-A-UNIT',
@@ -177,6 +196,10 @@ _ABSENT: Final = frozenset({
     # Guard-shipped rules whose hook rows this repo's agent guard does not render yet (no task ledger tracked,
     # no codeplace hook, no unit-parsing config reader of its own).
     'LEDGER-WRITES-THROUGH-ITS-DOOR', 'PRIOR-ART-FIRST', 'CONFIG-VALUES-CARRY-UNITS',
+    # Seat workflow over a task ledger this repo does not track (2026-12-07 relock), and no host role serving
+    # a login poller.
+    'NEVER-STOP', 'WORK-FROM-THE-QUEUE', 'ASSIGN-BY-MODULE', 'PROPOSED-BEFORE-COMMIT', 'CHECK-RULINGS-BEFORE-ASKING',
+    'ONE-LOGIN-POLLER',
     # Share folders: this library declares no synced share folder, so it holds no figure to refuse.
     'SHARE-FOLDER-HOLDS-DATA',
 })  # fmt: skip
@@ -202,6 +225,9 @@ _ABSENT: Final = frozenset({
 #: dev-lab re-render added sixteen rules; six gained mechanisms here, ten are declared absent above.
 #: Raised to 50 on 2026-11-27: the dev-lab relock added SHARE-FOLDER-HOLDS-DATA, and this library declares no
 #: share folder; its two siblings from the same relock gained mechanisms above.
+#: 2026-12-07 relock: the set is 54 against this ceiling of 50 -- six seat-workflow/poller rules declared absent
+#: above, ONE-BRANCH-PER-SESSION and HOOKS-ARE-WIRED gained mechanisms. A rise needs a user ruling, so the
+#: ceiling stays and test_the_absent_set_does_not_grow reds until one is given.
 _ABSENT_CEILING: Final = 50
 
 

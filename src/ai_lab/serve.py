@@ -13,7 +13,7 @@ cannot disagree). A machine path lives only there, never in the packaged catalog
 Several models behind one server: ``[<provider>.models.<name>]`` tables (and ``[<provider>.shared]`` for
 what every model shares) hold each model's llama-server options, keys as the long option without ``--``.
 They are the ONE source; the router preset llama-server reads (``--models-preset``, INI) is rendered from
-them into ``serve-<provider>.ini`` on every ``ensure``, never hand-edited::
+them into ``serve-<provider>.ini`` (in the state directory, below) on every ``ensure``, never hand-edited::
 
     [llamacpp]
     command = ["~/tools/llama.cpp/llama-server", "--models-max", "1"]
@@ -28,7 +28,8 @@ them into ``serve-<provider>.ini`` on every ``ensure``, never hand-edited::
 
 ``ensure --model <name>`` loads that model (the router swaps it in); ``models <provider>`` lists them.
 
-A started server is detached; its log is ``serve-<provider>.log`` in the same directory. A launcher
+A started server is detached; its log is ``serve-<provider>.log`` in ``ai_lab.budget.state_dir()/serve``,
+the runtime state directory (``config_root`` keeps only ``serve.toml``; files left beside it are ignored). A launcher
 passes ``--holder <its pid>`` to ``ensure``, and to ``release`` when its session ends: the server this
 module started is stopped when its last LIVE holder lets go (a holder that died without releasing does not
 keep it up). A server it did not start (one already answering, or ``ensure`` without a holder) is never
@@ -56,6 +57,7 @@ from urllib.parse import urlsplit
 
 from lab_commons.paths import config_root
 
+from ai_lab.budget import state_dir
 from ai_lab.client import Provider, catalogue
 from ai_lab.errors import Unsupported
 from ai_lab.hostenv import APP
@@ -251,8 +253,11 @@ class _Files(NamedTuple):
 
 
 def _files(row: Provider, state: Path | None) -> _Files:
-    """*row*'s server files in *state*, else beside ``serve.toml``: the one place their paths are derived."""
-    directory = state if state is not None else serve_file().parent
+    """*row*'s server files in *state*, else in ``budget.state_dir()/serve``: the one place their paths are derived.
+
+    They are runtime state, so ``config_root`` keeps only the user's ``serve.toml``.
+    """
+    directory = state if state is not None else state_dir() / 'serve'
     return _Files(*(directory / f'serve-{row.name}.{ext}' for ext in ('pid', 'holders', 'ini', 'log')))
 
 

@@ -6,9 +6,10 @@ from pathlib import Path
 
 import pytest
 
+from ai_lab.budget import state_dir
 from ai_lab.client import Provider
 from ai_lab.errors import Unsupported
-from ai_lab.serve import argv, contention, ensure, models_of, preset, release, specs, watch
+from ai_lab.serve import argv, contention, ensure, models_of, preset, release, serve_file, specs, watch
 
 ROW = Provider(name='llamacpp', wire='openai_chat', url='http://127.0.0.1:8080', auth='local', openai_path='/v1')
 
@@ -245,3 +246,16 @@ def test_a_write_never_collides_with_another_writers_temporary(tmp_path):
     ensure(ROW, {'command': ['x']}, probe=lambda _: True, holder=100, state=state)
     assert (state / 'serve-llamacpp.holders').read_text(encoding='utf-8') == '[100]'
     assert sorted(p.name for p in state.iterdir()) == ['serve-llamacpp.holders', 'serve-llamacpp.holders.new']
+
+
+def test_by_default_the_servers_files_live_in_the_state_directory_and_none_in_the_config_root():
+    """``config_root`` holds only the user's ``serve.toml``; pid, holders, log and preset are runtime state."""
+    answers = iter([False, True])
+    ensure(
+        ROW, ROUTER, probe=lambda _: next(answers), spawn=lambda _: 4242, sleep=lambda _: None,
+        holder=100, watcher=lambda *_: None,
+    )  # fmt: skip
+    written = sorted(p.name for p in (state_dir() / 'serve').iterdir())
+    assert written == ['serve-llamacpp.holders', 'serve-llamacpp.ini', 'serve-llamacpp.pid']
+    config = serve_file().parent
+    assert not config.exists() or not any(config.iterdir())

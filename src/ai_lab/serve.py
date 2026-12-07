@@ -168,7 +168,7 @@ def contention(
     )
 
 
-def _load(url: str, model: str, *, timeout: float = TIMEOUT) -> None:
+def _load(url: str, model: str, timeout: float = TIMEOUT) -> None:
     """Have the router re-read its preset, load *model*, and wait until it is loaded."""
     base = url.rstrip('/')
     _get_json(f'{base}/models?reload=1')
@@ -297,7 +297,7 @@ def ensure(
     state: Path | None = None,
     watcher: Callable[[str, Path], None] = _watch_spawn,
     model: str | None = None,
-    load: Callable[[str, str], None] = _load,
+    load: Callable[[str, str, float], None] = _load,
 ) -> str:
     """``'running'`` when *row*'s server answers, else start it and return ``'started'`` once it does.
 
@@ -329,7 +329,7 @@ def ensure(
         outcome = 'started'
     if model is not None:
         try:
-            load(row.url, model)
+            load(row.url, model, timeout)
         except Unsupported as refused:
             msg = f'{refused}; see {log}'
             raise Unsupported(msg) from refused
@@ -421,6 +421,12 @@ def main(args: Sequence[str] | None = None) -> int:
             verb_parser.add_argument('--holder', type=int, required=verb == 'release', help='the launcher pid')
         if verb == 'ensure':
             verb_parser.add_argument('--model', help='load this model of a router spec')
+            verb_parser.add_argument(
+                '--timeout',
+                type=float,
+                default=TIMEOUT,
+                help=f'seconds to wait for health and load (default {TIMEOUT:.0f})',
+            )
         if verb == 'models':
             verb_parser.add_argument('--json', action='store_true', help='print {"models": [...], "default": ...}')
     parsed = parser.parse_args(args)
@@ -456,7 +462,7 @@ def _spec_verb(parsed: argparse.Namespace, row: Provider, spec: Mapping) -> str:
         note = contention(row, parsed.model, holder=parsed.holder)
         if note:
             sys.stderr.write(f'{note}\n')
-    return f'{parsed.provider}: {ensure(row, spec, holder=parsed.holder, model=parsed.model)}\n'
+    return f'{parsed.provider}: {ensure(row, spec, holder=parsed.holder, model=parsed.model, timeout=parsed.timeout)}\n'
 
 
 if __name__ == '__main__':

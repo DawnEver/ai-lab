@@ -54,7 +54,7 @@ def parse_message(raw: dict) -> dict:
     """The first choice's content as JSON; a refusal or non-JSON content is a ProviderError."""
     try:
         message = raw['choices'][0]['message']
-    except (KeyError, IndexError):
+    except KeyError, IndexError:
         msg = f'the completion carries no message: {str(raw)[:300]}'
         raise ProviderError(msg) from None
     if message.get('refusal'):
@@ -62,7 +62,7 @@ def parse_message(raw: dict) -> dict:
         raise ProviderError(msg)
     try:
         return json.loads(message['content'])
-    except (TypeError, json.JSONDecodeError):
+    except TypeError, json.JSONDecodeError:
         msg = f'the message is not the declared JSON: {str(message.get("content"))[:300]}'
         raise ProviderError(msg) from None
 

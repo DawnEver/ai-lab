@@ -57,7 +57,7 @@ from platformdirs import user_state_path
 
 from ai_lab import hostenv, retired
 from ai_lab.errors import CallCapReached, SpendCapReached, Unsupported
-from ai_lab.hostenv import SCOPE_ENV
+from ai_lab.hostenv import APP, SCOPE_ENV
 from ai_lab.usage import Usage
 
 if TYPE_CHECKING:
@@ -96,7 +96,6 @@ __all__ = [
     'usd_per',
 ]
 
-APP: Final = 'ai_lab'
 TABLE: Final = 'spend_cap'
 RATES: Final = 'usd_per'
 #: The machine-file table naming the day a month opens on (:func:`reset_day`).

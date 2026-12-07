@@ -205,3 +205,43 @@ def test_a_switch_away_from_a_model_another_live_session_uses_is_announced(tmp_p
         contention(ROW, 'qwen3-coder-30b-a3b', holder=200, loaded=lambda _: None, alive=lambda _: True, state=tmp_path)
         is None
     ), 'nothing loaded'
+
+
+def test_a_started_servers_log_and_preset_live_in_the_state_directory(tmp_path):
+    logs = []
+    answers = iter([False, True])
+    ensure(
+        ROW, ROUTER, probe=lambda _: next(answers), spawn=lambda _: 4242, sleep=lambda _: None,
+        holder=100, state=tmp_path, watcher=lambda _, log: logs.append(log),
+    )  # fmt: skip
+    assert logs == [tmp_path / 'serve-llamacpp.log']
+    assert (tmp_path / 'serve-llamacpp.ini').read_text(encoding='utf-8') == preset(ROUTER)
+
+
+def test_a_model_that_never_loads_is_refused_naming_the_server_log(tmp_path):
+    def stuck(url, model):
+        msg = f'model {model!r} not loaded after 600s'
+        raise Unsupported(msg)
+
+    with pytest.raises(Unsupported, match='not loaded') as refused:
+        ensure(ROW, ROUTER, probe=lambda _: True, state=tmp_path, model='qwen3.8-27b', load=stuck)
+    assert str(tmp_path / 'serve-llamacpp.log') in str(refused.value)
+
+
+def test_a_corrupt_holders_file_is_refused_naming_it_and_the_remedy(tmp_path):
+    holders = tmp_path / 'serve-llamacpp.holders'
+    holders.write_text('[100,', encoding='utf-8')
+    with pytest.raises(Unsupported, match='delete it') as refused:
+        release(ROW, 100, alive=lambda _: True, stop=lambda _: None, state=tmp_path)
+    assert str(holders) in str(refused.value)
+
+
+def test_a_write_never_collides_with_another_writers_temporary(tmp_path):
+    # Two sessions write one holders file at once: neither may write through the other's temporary.
+    # Its own state directory: the autouse home fixture writes machine.toml into tmp_path itself.
+    state = tmp_path / 'state'
+    state.mkdir()
+    (state / 'serve-llamacpp.holders.new').mkdir()
+    ensure(ROW, {'command': ['x']}, probe=lambda _: True, holder=100, state=state)
+    assert (state / 'serve-llamacpp.holders').read_text(encoding='utf-8') == '[100]'
+    assert sorted(p.name for p in state.iterdir()) == ['serve-llamacpp.holders', 'serve-llamacpp.holders.new']

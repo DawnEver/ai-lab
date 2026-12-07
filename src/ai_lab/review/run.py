@@ -55,9 +55,28 @@ def _plan(method: Method, mode: Mapping, rng: random.Random, lens: str) -> list[
     return chosen
 
 
-def _schema(method: Method) -> dict:
+def _schema(method: Method, *, judged: bool) -> dict:
+    """A reviewer's answer: its findings and, when its prompt showed the requirements (*judged*), one verdict each.
+
+    *judged* is :func:`~ai_lab.review.rules.prompt_parts`' ``judges_requirements``: a reviewer is never required to
+    judge requirements it was not shown.
+    """
     item = {k: v for k, v in method.finding_schema.items() if k not in {'$schema', 'title'}}
-    return {'type': 'object', 'required': ['findings'], 'properties': {'findings': {'type': 'array', 'items': item}}}
+    properties: dict = {'findings': {'type': 'array', 'items': item}}
+    if not judged:
+        return {'type': 'object', 'required': ['findings'], 'properties': properties}
+    verdict = {
+        'type': 'object',
+        'required': ['id', 'verdict', 'cites', 'evidence'],
+        'properties': {
+            'id': {'enum': [row['id'] for row in method.requirements]},
+            'verdict': {'enum': list(method.spec['merge']['requirements']['reply_verdicts'])},
+            'cites': {'type': 'array', 'items': {'type': 'string'}},
+            'evidence': {'type': 'string'},
+        },
+    }
+    properties['requirements'] = {'type': 'array', 'items': verdict}
+    return {'type': 'object', 'required': ['findings', 'requirements'], 'properties': properties}
 
 
 def _asking(schema: Mapping) -> dict:
@@ -94,8 +113,8 @@ def explored(call: Callable[[Mapping], Mapping], request: Mapping, prompt: Seque
 
 def _result(name: str, reply: Mapping) -> dict:
     if reply['ok']:
-        findings = (reply['result'] or {}).get('findings')
-        return {'name': name, 'findings': findings}
+        answered = reply['result'] or {}
+        return {'name': name, 'findings': answered.get('findings'), 'requirements': answered.get('requirements')}
     return {'name': name, 'error_kind': reply['kind'], 'error': reply['error']}
 
 
@@ -128,7 +147,6 @@ def run(
     mode = method.spec['run_modes']['headless']
     providers = list(providers or configured_providers({}, 'headless', defaults) or mode['providers'])
     manifest = {**brief, 'range': range_, 'excludedSummary': '', 'turns': turns}
-    schema = _schema(method)
     keys = _plan(method, mode, rng, lens)
     reviewers, results, waiting = [], [], False
     for i, key in enumerate(keys):
@@ -147,7 +165,8 @@ def run(
             continue
         request = {
             'verb': 'respond', 'provider': provider, 'model': mode['models'].get(provider, model),
-            'task': REVIEW_TASK, 'instructions': _INSTRUCTIONS, 'schema': schema, 'tag': key,
+            'task': REVIEW_TASK, 'instructions': _INSTRUCTIONS, 'tag': key,
+            'schema': _schema(method, judged=rendered['judges_requirements']),
         }  # fmt: skip
         try:
             results.append(_result(key, explored(call, request, rendered['parts'], explore, turns)))

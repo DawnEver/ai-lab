@@ -34,6 +34,7 @@ from typing import Final
 from lab_commons.paths import config_root, user_cache_path
 
 from ai_lab.client import catalogue
+from ai_lab.hostenv import APP
 from ai_lab.usage import Usage
 
 __all__ = [
@@ -149,12 +150,12 @@ SOURCES: Mapping[str, Callable[[str, str, Callable[[str], object]], Price | None
 
 def snapshot_dir() -> Path:
     """Where dated catalog snapshots are kept."""
-    return user_cache_path('ai_lab') / 'prices'
+    return user_cache_path(APP) / 'prices'
 
 
 def user_prices_file() -> Path:
     """The user's contract rates (it need not exist)."""
-    return config_root('ai_lab') / 'prices.toml'
+    return config_root(APP) / 'prices.toml'
 
 
 def _stamp(at: datetime) -> str:
@@ -182,7 +183,7 @@ def _fetch(vendor: str, model: str, get: Callable[[str], object]) -> dict[str, d
     for name, source in SOURCES.items():
         try:
             price = source(vendor, model, cached_get)
-        except (OSError, ValueError, KeyError, TypeError):
+        except OSError, ValueError, KeyError, TypeError:
             price = None
         if price is not None:
             found[name] = asdict(price)

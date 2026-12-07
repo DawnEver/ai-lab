@@ -22,8 +22,10 @@ from typing import TYPE_CHECKING, Final
 if TYPE_CHECKING:
     from collections.abc import Mapping
 
-__all__ = ['HOME_ENV', 'SCOPE_ENV', 'TAG_ENV', 'Env', 'context', 'environment', 'set_scope']
+__all__ = ['APP', 'HOME_ENV', 'SCOPE_ENV', 'TAG_ENV', 'Env', 'context', 'environment', 'set_scope']
 
+#: ai-lab's application name: the key of its config section and of its config, state, cache and output roots.
+APP: Final = 'ai_lab'
 #: Relocates ai-lab's per-user state directory.
 HOME_ENV: Final = 'AI_LAB_HOME'
 #: The environment variable naming what a call is charged to (a PR review sets ``<owner>/<repo>#<number>``).

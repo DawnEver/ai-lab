@@ -70,13 +70,13 @@ from lab_commons.paths import config_root
 from ai_lab import budget, emulate, retired, transport
 from ai_lab.answers import Basis, Decision, Response
 from ai_lab.errors import ACCOUNT_KINDS, BatchLapsed, ProviderError, SpendCapReached, Unsupported
+from ai_lab.hostenv import APP
 from ai_lab.spec import DecisionRequest, ResponseRequest
 from ai_lab.usage import Usage
 from ai_lab.wire import WIRES
 from ai_lab.wire.base import Batches, Wire
 
 __all__ = [
-    'APP',
     'AUTH_KINDS',
     'ERROR_CLASSES',
     'FALL_OVER_ON',
@@ -99,10 +99,6 @@ __all__ = [
     'user_providers_file',
     'user_routes_file',
 ]
-
-#: The application name the family's path helpers resolve this package's roots under.
-APP = 'ai_lab'
-
 
 #: How a provider authenticates: a keyed per-token ``api`` account, or a keyless ``local`` server you run.
 AUTH_KINDS = frozenset({'api', 'local'})

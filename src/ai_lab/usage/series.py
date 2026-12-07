@@ -14,13 +14,14 @@ import os
 from pathlib import Path
 from typing import Final
 
-__all__ = ['burn', 'read_series', 'record_sample']
+__all__ = ['HOUR_MS', 'burn', 'read_series', 'record_sample']
 
 #: An unchanged reading refreshes ``at`` at most this often: freshness, not a heartbeat log.
 _REFRESH_MS: Final = 60_000
 #: Two readings of one window can disagree on its reset by a little; a new window moves it by hours.
 _SAME_RESET_MS: Final = 15 * 60_000
-_H: Final = 3_600_000
+#: One hour in milliseconds, the unit every window and rate here is measured in.
+HOUR_MS: Final = 3_600_000
 
 
 def _values(windows: dict) -> list:
@@ -119,5 +120,5 @@ def burn(series: list[dict], span: str, *, now: float, cells: int, seen_until: f
         levels.append(None if a >= now else spent(a, a + cell_ms) / (even * seen / cell_ms) if seen > 0 else -1)
     recent = min(cell_ms, known - start)
     # A stale series cannot say how fast the quota goes now.
-    rate = spent(known - recent, known + 1) * _H / recent if recent > 0 and known >= now else None
+    rate = spent(known - recent, known + 1) * HOUR_MS / recent if recent > 0 and known >= now else None
     return {'cells': levels, 'now': rate}

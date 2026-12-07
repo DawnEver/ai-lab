@@ -205,3 +205,14 @@ def test_a_switch_away_from_a_model_another_live_session_uses_is_announced(tmp_p
         contention(ROW, 'qwen3-coder-30b-a3b', holder=200, loaded=lambda _: None, alive=lambda _: True, state=tmp_path)
         is None
     ), 'nothing loaded'
+
+
+def test_a_started_servers_log_and_preset_live_in_the_state_directory(tmp_path):
+    logs = []
+    answers = iter([False, True])
+    ensure(
+        ROW, ROUTER, probe=lambda _: next(answers), spawn=lambda _: 4242, sleep=lambda _: None,
+        holder=100, state=tmp_path, watcher=lambda _, log: logs.append(log),
+    )  # fmt: skip
+    assert logs == [tmp_path / 'serve-llamacpp.log']
+    assert (tmp_path / 'serve-llamacpp.ini').read_text(encoding='utf-8') == preset(ROUTER)

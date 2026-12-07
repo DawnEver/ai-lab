@@ -51,6 +51,7 @@ import tomllib
 import urllib.request
 from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
+from typing import NamedTuple
 from urllib.parse import urlsplit
 
 from lab_commons.paths import config_root
@@ -118,7 +119,7 @@ def argv(row: Provider, spec: Mapping, *, preset_file: Path | None = None) -> li
         msg = f'serve.toml [{row.name}] names {clash[0]}; drop it, ai_lab.serve sets it'
         raise Unsupported(msg)
     if spec.get('models'):
-        target = preset_file if preset_file is not None else serve_file().with_name(f'serve-{row.name}.ini')
+        target = preset_file if preset_file is not None else _files(row, None).preset
         _write(target, preset(spec))
         command += ['--models-preset', str(target)]
     url = urlsplit(row.url)
@@ -156,7 +157,7 @@ def contention(
     if current is None or current == model:
         return None
     is_alive = alive or _alive  # defined below
-    others = [pid for pid in _holders(_state(row, state)[1]) if pid != holder and is_alive(pid)]
+    others = [pid for pid in _holders(_files(row, state).holders) if pid != holder and is_alive(pid)]
     if not others:
         return None
     return (
@@ -240,9 +241,19 @@ def _stop(pid: int) -> None:
         os.kill(pid, 15)
 
 
-def _state(row: Provider, state: Path | None) -> tuple[Path, Path]:
+class _Files(NamedTuple):
+    """The files this module keeps for one provider's server, all in one directory."""
+
+    pid: Path
+    holders: Path
+    preset: Path
+    log: Path
+
+
+def _files(row: Provider, state: Path | None) -> _Files:
+    """*row*'s server files in *state*, else beside ``serve.toml``: the one place their paths are derived."""
     directory = state if state is not None else serve_file().parent
-    return directory / f'serve-{row.name}.pid', directory / f'serve-{row.name}.holders'
+    return _Files(*(directory / f'serve-{row.name}.{ext}' for ext in ('pid', 'holders', 'ini', 'log')))
 
 
 def _holders(path: Path) -> list[int]:
@@ -281,8 +292,7 @@ def ensure(
     if model is not None and model not in (names := models_of(spec)[0]):
         msg = f'serve.toml [{row.name}] has no model {model!r}; the models are {names}'
         raise Unsupported(msg)
-    pid_file, holders_file = _state(row, state)
-    preset_file = pid_file.with_suffix('.ini')
+    pid_file, holders_file, preset_file, log = _files(row, state)
     if probe(row.url):
         if holder is not None:
             _write(holders_file, json.dumps(sorted({*_holders(holders_file), holder})))
@@ -290,7 +300,6 @@ def ensure(
             _write(preset_file, preset(spec))
         outcome = 'running'
     else:
-        log = serve_file().with_name(f'serve-{row.name}.log')
         command = argv(row, spec, preset_file=preset_file)
         pid = _spawn(command, log) if spawn is None else spawn(command)
         _await(row, probe, sleep, timeout, log)
@@ -331,7 +340,7 @@ def release(
 
     Else ``'held'`` (another live session uses it) or ``'not-ours'`` (a server this module did not start).
     """
-    pid_file, holders_file = _state(row, state)
+    pid_file, holders_file, *_ = _files(row, state)
     left = [pid for pid in _holders(holders_file) if pid != holder and alive(pid)]
     _write(holders_file, json.dumps(left))
     if not pid_file.is_file():
@@ -358,7 +367,7 @@ def watch(
 
     Leaves with ``'released'`` once the server is no longer this module's (a :func:`release` stopped it).
     """
-    pid_file, holders_file = _state(row, state)
+    pid_file, holders_file, *_ = _files(row, state)
     while True:
         sleep(interval)
         if not pid_file.is_file():

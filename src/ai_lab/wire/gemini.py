@@ -36,7 +36,7 @@ def _parse_response(raw: dict) -> dict:
     try:
         text = ''.join(p.get('text', '') for p in raw['candidates'][0]['content']['parts'])
         return json.loads(text)
-    except (KeyError, IndexError, json.JSONDecodeError):
+    except KeyError, IndexError, json.JSONDecodeError:
         reason = (raw.get('candidates') or [{}])[0].get('finishReason') or raw.get('promptFeedback')
         msg = f'the candidate is not the declared JSON (finish: {reason})'
         raise ProviderError(msg) from None

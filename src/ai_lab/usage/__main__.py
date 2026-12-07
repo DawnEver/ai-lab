@@ -52,7 +52,7 @@ def _quota(key: str, source: str, account: dict | None, series: list[dict], *, n
 def _probe_problem(root: Path) -> dict | None:
     try:
         return json.loads((root / _PROBE_FILE).read_text(encoding='utf-8')).get('error')
-    except (OSError, ValueError, AttributeError):
+    except OSError, ValueError, AttributeError:
         return None
 
 

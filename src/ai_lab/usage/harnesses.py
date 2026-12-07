@@ -32,7 +32,7 @@ def claude_account(config_dir: Path, home: Path | None = None) -> dict | None:
     base = config_dir.resolve() == (home / '.claude').resolve()
     try:
         raw = json.loads(((home if base else config_dir) / '.claude.json').read_text(encoding='utf-8'))
-    except (OSError, ValueError):
+    except OSError, ValueError:
         return None
     a = raw.get('oauthAccount') if isinstance(raw, Mapping) else None
     if not isinstance(a, Mapping) or not a.get('emailAddress'):

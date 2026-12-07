@@ -68,7 +68,7 @@ def _kimi(body: Mapping, host: str) -> list[dict]:
 def _number(value: object) -> bool:
     try:
         float(value)  # type: ignore[arg-type]
-    except (TypeError, ValueError):
+    except TypeError, ValueError:
         return False
     return True
 

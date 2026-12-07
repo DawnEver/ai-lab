@@ -226,7 +226,7 @@ class Batched:
         spec, options = client_spec(request)
         try:
             return bool(self.connect(spec, **options).can_batch)
-        except (Unsupported, ValueError):
+        except Unsupported, ValueError:
             return False  # answer() says why, as the call's own reply
 
     def settle(self, program: Callable[[Callable[[Mapping], Mapping]], T]) -> T | Pending:

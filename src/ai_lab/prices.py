@@ -183,7 +183,7 @@ def _fetch(vendor: str, model: str, get: Callable[[str], object]) -> dict[str, d
     for name, source in SOURCES.items():
         try:
             price = source(vendor, model, cached_get)
-        except (OSError, ValueError, KeyError, TypeError):
+        except OSError, ValueError, KeyError, TypeError:
             price = None
         if price is not None:
             found[name] = asdict(price)

@@ -71,7 +71,7 @@ def observe(store: Path, identity: dict, windows: dict, now: float) -> bool:
 def _read_identity(path: Path) -> dict | None:
     try:
         value = json.loads(path.read_text(encoding='utf-8'))
-    except (OSError, ValueError):
+    except OSError, ValueError:
         return None
     return value if isinstance(value, dict) and isinstance(value.get('key'), str) else None
 

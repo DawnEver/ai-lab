@@ -18,9 +18,11 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
 import sys
+import threading
 import time
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from pathlib import Path
 from typing import Final
 
@@ -34,6 +36,9 @@ __all__ = ['main', 'read_records', 'record_payload']
 
 #: A reading older than this is a floor on use and is never projected from.
 _STALE_MS: Final = 15 * 60_000
+#: A ``record`` runs detached from a statusLine that exits at once, so nothing reaps it: past this wall it ends
+#: itself rather than linger (a stdin whose writer never closes, a hung store) holding its cwd's directory.
+RECORD_WALL_S: Final = 30.0
 _PROBE_FILE: Final = 'agy-probe.json'
 _SOURCES: Final = ('claude', 'codex', 'agy')
 
@@ -149,6 +154,14 @@ def _labeled(spec: str) -> tuple[str, Path]:
     return label, Path(path)
 
 
+def _exit_after(seconds: float, *, exit_fn: Callable[[int], object] = os._exit) -> threading.Timer:
+    """End the process (code 124) once *seconds* pass; a daemon timer, so a prompt exit never waits for it."""
+    timer = threading.Timer(seconds, exit_fn, args=(124,))
+    timer.daemon = True
+    timer.start()
+    return timer
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     """Run one verb; see the module doc."""
     parser = argparse.ArgumentParser(prog='python -m ai_lab.usage', description=__doc__.split('\n', 1)[0])
@@ -182,6 +195,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             sys.stdout.write(f'{rec["key"]:48} {rec["kind"]:8} {shown}\n')
         return 0
     if args.verb == 'record':
+        _exit_after(RECORD_WALL_S)
         try:
             payload = json.loads(sys.stdin.read() or 'null')
         except ValueError:

@@ -24,6 +24,8 @@ from collections.abc import Sequence
 from pathlib import Path
 from typing import Final
 
+from lab_commons.launch import deadline
+
 from ai_lab.agents import AgentNotFound, locate
 from ai_lab.usage import store
 from ai_lab.usage.balances import BalanceEntry, parse_entry, read_balance
@@ -34,6 +36,9 @@ __all__ = ['main', 'read_records', 'record_payload']
 
 #: A reading older than this is a floor on use and is never projected from.
 _STALE_MS: Final = 15 * 60_000
+#: A ``record`` runs detached from a statusLine that exits at once, so nothing reaps it: past this wall it ends
+#: itself rather than linger (a stdin whose writer never closes, a hung store) holding its cwd's directory.
+RECORD_WALL_S: Final = 30.0
 _PROBE_FILE: Final = 'agy-probe.json'
 _SOURCES: Final = ('claude', 'codex', 'agy')
 
@@ -182,6 +187,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             sys.stdout.write(f'{rec["key"]:48} {rec["kind"]:8} {shown}\n')
         return 0
     if args.verb == 'record':
+        deadline(RECORD_WALL_S, f'ai_lab.usage record {args.source}', code=124)
         try:
             payload = json.loads(sys.stdin.read() or 'null')
         except ValueError:
@@ -197,15 +203,5 @@ def main(argv: Sequence[str] | None = None) -> int:
     return 1 if 'error' in result else 0
 
 
-#: A ``record`` is one stdin payload parsed and appended, started DETACHED by a status line or a bridge: past this it
-#: has hung (on a stdin nobody closes, a lock, a disk) and ends itself, never living on orphaned (2026-12-01: such
-#: records lived for hours with a dead parent). A ``read`` or ``probe`` is waited on by its caller and keeps no bound.
-RECORD_DEADLINE_S: Final = 60.0
-
-
 if __name__ == '__main__':
-    if sys.argv[1:2] == ['record']:
-        from lab_commons.launch import deadline
-
-        deadline(RECORD_DEADLINE_S, f'ai_lab.usage {" ".join(sys.argv[1:3])}')
     raise SystemExit(main())

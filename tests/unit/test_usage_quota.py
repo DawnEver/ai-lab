@@ -304,3 +304,12 @@ def test_the_cli_records_from_stdin_and_reads_json(tmp_path, monkeypatch, capsys
     doc = json.loads(capsys.readouterr().out)
     assert [r['key'] for r in doc['records']] == ['agy:g@example.com|gemini']
     assert store.default_store().name == 'usage'
+
+
+def test_record_is_bounded_so_a_detached_recorder_never_lingers(tmp_path, monkeypatch):
+    # A statusLine launches `record` detached; a stdin that never closes must not keep it alive.
+    armed = []
+    monkeypatch.setattr(cli, 'deadline', lambda seconds, why, *, code: armed.append((seconds, code)))
+    monkeypatch.setattr('sys.stdin', io.StringIO('null'))
+    assert cli.main(['--store', str(tmp_path), 'record', 'claude', '--dry-run']) == 0
+    assert armed == [(cli.RECORD_WALL_S, 124)]

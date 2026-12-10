@@ -31,7 +31,7 @@ _API_ONLY = (
 class Retired:
     """One retired spelling of one kind: what replaced it, why, since when, and its class.
 
-    The class (``dev_lab.dev.retirementclass``) says what was lost: ``renamed``, ``baggage``, or
+    The class (``dev_lab.dev.retired``) says what was lost: ``renamed``, ``baggage``, or
     ``capability-dropped``, which only a user ruling may do, so its reason cites it.
     ``tests/architecture/test_retired_names_are_registered.py`` holds every row to it.
     """

@@ -202,6 +202,11 @@ _ABSENT: Final = frozenset({
     'ONE-LOGIN-POLLER',
     # Share folders: this library declares no synced share folder, so it holds no figure to refuse.
     'SHARE-FOLDER-HOLDS-DATA',
+    # ADMITTED 2026-12-19 with the dev-lab 4aced279 relock, each with no subject in this tree: no session channel
+    # is declared here (CHANNEL-IS-THE-USER is the session bridge's), no host file and no TASK.md allocate anything
+    # here (CONFIG-IS-ACCESS-TASK-IS-ALLOCATION), no maturin backend builds a native wheel (NATIVE-WHEELS-DECLARED),
+    # and no Cargo workspace is tracked whose red tip could stop the forge's merges (TIP-RED-STOPS-MERGES).
+    'CHANNEL-IS-THE-USER', 'CONFIG-IS-ACCESS-TASK-IS-ALLOCATION', 'NATIVE-WHEELS-DECLARED', 'TIP-RED-STOPS-MERGES',
 })  # fmt: skip
 
 #: The size of the set as of 2026-10-08 (41), re-based 2026-10-13 when the registry added six rules with
@@ -227,7 +232,10 @@ _ABSENT: Final = frozenset({
 #: share folder; its two siblings from the same relock gained mechanisms above.
 #: Raised 50 -> 54 on 2026-12-07 (user ruling toolchain D154): the 2026-12-07 relock declared six seat-workflow/poller
 #: rules absent above; ONE-BRANCH-PER-SESSION and HOOKS-ARE-WIRED gained mechanisms.
-_ABSENT_CEILING: Final = 54
+#: Raised 54 -> 58 on 2026-12-19: the dev-lab 4aced279 relock brought CHANNEL-IS-THE-USER,
+#: CONFIG-IS-ACCESS-TASK-IS-ALLOCATION, NATIVE-WHEELS-DECLARED and TIP-RED-STOPS-MERGES, none with a subject in
+#: this library; admitted with their reasons above rather than left in neither set.
+_ABSENT_CEILING: Final = 58
 
 
 def test_every_rule_is_enforced_or_declared_absent() -> None:

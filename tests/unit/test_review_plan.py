@@ -167,7 +167,8 @@ def test_the_module_refuses_a_malformed_request_with_exit_2(monkeypatch, capsys,
 # Raised 7400 -> 7500 on 2026-11-27 under the same ruling: the dev-lab relock added EVIDENCE-OUTLIVES-OUTPUT,
 # SHARE-FOLDER-HOLDS-DATA and WORKTREES-DO-NOT-NEST (largest adversarial/huge 7439).
 # Raised 7500 -> 7900 on 2026-12-07 (user ruling toolchain D154): the 2026-12-07 dev-lab relock (largest 7870).
-PROMPT_BUDGET_CHARS = 7900
+# Raised 7900 -> 8000 on 2026-12-19 (user ruling toolchain D256): the dev-lab 4aced279 relock (largest 7960).
+PROMPT_BUDGET_CHARS = 8000
 #: How far the ceiling may sit above the largest prompt before it must be lowered.
 MARGIN_CHARS = 100
 EMPTY = {'range': '', 'excludedSummary': '', 'diff': '', 'manifest': ''}

@@ -20,6 +20,8 @@ from deny_rules import ADOPTION  # noqa: E402
 #: THE FLOOR, BY NAME: the rules ai-lab ships (adopted with dev-lab c9eaa7f).
 _SHIPPED: Final = frozenset(
     {
+        'HARNESS-OUTPUT-IS-NO-RECORD',  # gained 2026-12-26 with the dev-lab ed783592 relock
+        'PYTHON-STDIN',  # gained 2026-12-26 with the dev-lab ed783592 relock
         'MAIN-CHECKOUT-STAYS-ON-INTEGRATION',  # gained 2026-12-19 with the dev-lab 4aced279 relock
         'SESSION-WORKTREE-CAP',  # gained 2026-12-19 with the dev-lab 4aced279 relock
         'BOXED-CARGO',  # gained 2026-12-07 with the dev-lab relock (toolchain-relock)

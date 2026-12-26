@@ -334,8 +334,8 @@ wheels = [
 
 [[package]]
 name = "lab-commons"
-version = "0.3.1.dev2342+gf3eb74380"
-source = { git = "https://github.com/DawnEver/lab-commons.git#f3eb74380dbd0042a7e240217c9508ee28ecb8f1" }
+version = "0.3.1.dev2344+g3781f44dc"
+source = { git = "https://github.com/DawnEver/lab-commons.git#3781f44dc1eda1a61fafc0dc1a7f46b5781d3843" }
 
 [package.optional-dependencies]
 io = [

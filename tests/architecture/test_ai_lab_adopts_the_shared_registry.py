@@ -81,7 +81,7 @@ _MECHANISMS: Final = {
     # admission, carry and review steps over the declared integrator and review tables.
     **dict.fromkeys(
         ('ONE-PR-PER-TASK', 'ONE-BRANCH-ONE-OWNER', 'EVIDENCE-AT-HEAD', 'D323-REVIEWER', 'BREAK-GLASS-NEEDS-EVIDENCE',
-         'STACKED-ON-DECLARED', 'PUSH-WAITS-FOR-ITS-LAND'),
+         'STACKED-ON-DECLARED'),
         (TestPath('pyproject.toml'),),
     ),
     # Adopted 2026-12-07: the rendered ci.yml runs the tests on Actions, and the render test pins it.
@@ -204,9 +204,8 @@ _ABSENT: Final = frozenset({
     'SHARE-FOLDER-HOLDS-DATA',
     # ADMITTED 2026-12-19 with the dev-lab 4aced279 relock, each with no subject in this tree: no session channel
     # is declared here (CHANNEL-IS-THE-USER is the session bridge's), no host file and no TASK.md allocate anything
-    # here (CONFIG-IS-ACCESS-TASK-IS-ALLOCATION), no maturin backend builds a native wheel (NATIVE-WHEELS-DECLARED),
-    # and no Cargo workspace is tracked whose red tip could stop the forge's merges (TIP-RED-STOPS-MERGES).
-    'CHANNEL-IS-THE-USER', 'CONFIG-IS-ACCESS-TASK-IS-ALLOCATION', 'NATIVE-WHEELS-DECLARED', 'TIP-RED-STOPS-MERGES',
+    # here (CONFIG-IS-ACCESS-TASK-IS-ALLOCATION), and no maturin backend builds a native wheel (NATIVE-WHEELS-DECLARED).
+    'CHANNEL-IS-THE-USER', 'CONFIG-IS-ACCESS-TASK-IS-ALLOCATION', 'NATIVE-WHEELS-DECLARED',
 })  # fmt: skip
 
 #: The size of the set as of 2026-10-08 (41), re-based 2026-10-13 when the registry added six rules with
@@ -235,7 +234,8 @@ _ABSENT: Final = frozenset({
 #: Raised 54 -> 58 on 2026-12-19: the dev-lab 4aced279 relock brought CHANNEL-IS-THE-USER,
 #: CONFIG-IS-ACCESS-TASK-IS-ALLOCATION, NATIVE-WHEELS-DECLARED and TIP-RED-STOPS-MERGES, none with a subject in
 #: this library; admitted with their reasons above rather than left in neither set.
-_ABSENT_CEILING: Final = 58
+#: Lowered to 57 on 2026-12-26: the registry retired TIP-RED-STOPS-MERGES.
+_ABSENT_CEILING: Final = 57
 
 
 def test_every_rule_is_enforced_or_declared_absent() -> None:
